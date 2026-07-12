@@ -1,0 +1,38 @@
+name: ai-ticket-desk            # distinct Compose project — never resolves to unistream
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: ai-ticket-desk-postgres
+    restart: unless-stopped
+    ports:
+      - "5433:5432"             # host 5433 -> container 5432 (5432/6379 belong to work)
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app    # local-only throwaway credential, not a real secret
+      POSTGRES_DB: ticketdesk
+    volumes:
+      - ai-ticket-desk_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d ticketdesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: ai-ticket-desk-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"             # host 6380 -> container 6379 (work Redis owns 6379)
+    volumes:
+      - ai-ticket-desk_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  ai-ticket-desk_pgdata:
+  ai-ticket-desk_redisdata:
